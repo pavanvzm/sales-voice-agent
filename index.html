@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Voice Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a24;
+            --accent-primary: #6366f1;
+            --accent-secondary: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: #2a2a3a;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effects */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.error {
+            background: var(--error);
+            animation: none;
+        }
+
+        .status-dot.warning {
+            background: var(--warning);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2rem;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-tertiary);
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-content {
+            padding: 1.5rem;
+        }
+
+        /* Voice Panel */
+        .voice-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .transcript-area {
+            flex: 1;
+            min-height: 400px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .transcript-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .transcript-empty svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .transcript-message {
+            margin-bottom: 1.25rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .message-label.user {
+            color: var(--accent-secondary);
+        }
+
+        .message-label.ai {
+            color: var(--success);
+        }
+
+        .message-text {
+            background: var(--bg-tertiary);
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        .message-text.user-message {
+            border-left: 3px solid var(--accent-primary);
+        }
+
+        .message-text.ai-message {
+            border-left: 3px solid var(--success);
+        }
+
+        /* Controls */
+        .controls-section {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border);
+            background: var(--bg-tertiary);
+        }
+
+        .call-status {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .call-timer {
+            font-size: 1.5rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+        }
+
+        .call-timer-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .call-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .call-button.start {
+            background: linear-gradient(135deg, var(--success), #16a34a);
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.4);
+        }
+
+        .call-button.start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(34, 197, 94, 0.5);
+        }
+
+        .call-button.end {
+            background: linear-gradient(135deg, var(--error), #dc2626);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
+        }
+
+        .call-button.end:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(239, 68, 68, 0.5);
+        }
+
+        .call-button svg {
+            width: 32px;
+            height: 32px;
+            color: white;
+        }
+
+        .call-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .call-controls-text {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Settings Panel */
+        .settings-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            padding: 0.75rem 1rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        select.form-input {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            padding-right: 2.5rem;
+        }
+
+        .save-btn {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.5rem;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        /* History Panel */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            background: var(--bg-primary);
+            transform: translateX(4px);
+        }
+
+        .history-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-secondary);
+        }
+
+        .history-icon.completed {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+
+        .history-icon.missed {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--error);
+        }
+
+        .history-info {
+            flex: 1;
+        }
+
+        .history-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .history-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .history-duration {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+
+        /* Wave Animation */
+        .wave-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 60px;
+            margin: 1rem 0;
+        }
+
+        .wave-bar {
+            width: 4px;
+            background: linear-gradient(to top, var(--accent-primary), var(--accent-secondary));
+            border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(1) { height: 20px; animation-delay: 0s; }
+        .wave-bar:nth-child(2) { height: 35px; animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { height: 50px; animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { height: 35px; animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { height: 20px; animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); }
+            50% { transform: scaleY(1); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+            z-index: 100;
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">📞</div>
+                <h1>Sales Voice Agent</h1>
+            </div>
+            <div class="status-badge">
+                <div class="status-dot" id="connectionStatus"></div>
+                <span id="connectionText">Ready</span>
+            </div>
+        </header>
+
+        <main class="main-grid">
+            <div class="voice-section">
+                <!-- Voice Panel -->
+                <div class="panel voice-panel">
+                    <div class="panel-header">
+                        <span class="panel-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                <line x1="12" y1="19" x2="12" y2="23"></line>
+                                <line x1="8" y1="23" x2="16" y2="23"></line>
+                            </svg>
+                            Voice Call
+                        </span>
+                        <span id="callStatus" style="font-size: 0.85rem; color: var(--text-muted);">Idle</span>
+                    </div>
+                    
+                    <div class="transcript-area" id="transcriptArea">
+                        <div class="transcript-empty" id="transcriptEmpty">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                <line x1="12" y1="19" x2="12" y2="23"></line>
+                                <line x1="8" y1="23" x2="16" y2="23"></line>
+                            </svg>
+                            <p>Start a call to see the conversation</p>
+                        </div>
+                    </div>
+
+                    <div class="controls-section">
+                        <div class="call-status">
+                            <div class="call-timer" id="callTimer">00:00</div>
+                            <div class="call-timer-label" id="callTimerLabel">Call duration</div>
+                        </div>
+                        
+                        <div class="wave-container" id="waveContainer" style="display: none;">
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                        </div>
+
+                        <button class="call-button start tooltip" id="callButton" data-tooltip="Start Call">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                            </svg>
+                        </button>
+
+                        <p class="call-controls-text" id="controlsText">Click to start a call</p>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="sidebar">
+                <!-- Settings Panel -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                            </svg>
+                            Settings
+                        </span>
+                    </div>
+                    <div class="panel-content">
+                        <form class="settings-form" id="settingsForm">
+                            <div class="form-group">
+                                <label class="form-label" for="apiKey">OpenAI API Key</label>
+                                <input type="password" class="form-input" id="apiKey" placeholder="sk-..." autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="voiceSelect">Voice</label>
+                                <select class="form-input" id="voiceSelect">
+                                    <option value="alloy">Alloy (Neutral)</option>
+                                    <option value="echo">Echo (Male)</option>
+                                    <option value="fable">Fable (British)</option>
+                                    <option value="onyx">Onyx (Deep Male)</option>
+                                    <option value="nova">Nova (Female)</option>
+                                    <option value="shimmer">Shimmer (Soft Female)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="modelSelect">AI Model</label>
+                                <select class="form-input" id="modelSelect">
+                                    <option value="gpt-4o">GPT-4o (Fastest)</option>
+                                    <option value="gpt-4o-mini">GPT-4o Mini (Budget)</option>
+                                    <option value="gpt-4-turbo">GPT-4 Turbo (Powerful)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="personaInput">Agent Persona</label>
+                                <input type="text" class="form-input" id="personaInput" placeholder="Professional Sales Representative" value="Professional Sales Representative">
+                            </div>
+                            <button type="submit" class="save-btn">Save Settings</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Call History Panel -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            Recent Calls
+                        </span>
+                    </div>
+                    <div class="panel-content">
+                        <div class="history-list" id="historyList">
+                            <div class="empty-history">
+                                <p>No calls yet</p>
+                                <p style="font-size: 0.8rem; margin-top: 0.5rem;">Start your first call above</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            isInCall: false,
+            callStartTime: null,
+            callTimerInterval: null,
+            transcripts: [],
+            callHistory: [],
+            settings: {
+                apiKey: '',
+                voice: 'alloy',
+                model: 'gpt-4o',
+                persona: 'Professional Sales Representative'
+            },
+            websocket: null,
+            wsReconnectAttempts: 0,
+            maxReconnectAttempts: 5,
+            recognition: null,
+            useBackend: true  // Try backend first, fall back to demo mode
+        };
+
+        // DOM Elements
+        const elements = {
+            callButton: document.getElementById('callButton'),
+            callStatus: document.getElementById('callStatus'),
+            callTimer: document.getElementById('callTimer'),
+            callTimerLabel: document.getElementById('callTimerLabel'),
+            controlsText: document.getElementById('controlsText'),
+            transcriptArea: document.getElementById('transcriptArea'),
+            transcriptEmpty: document.getElementById('transcriptEmpty'),
+            waveContainer: document.getElementById('waveContainer'),
+            historyList: document.getElementById('historyList'),
+            settingsForm: document.getElementById('settingsForm'),
+            apiKey: document.getElementById('apiKey'),
+            voiceSelect: document.getElementById('voiceSelect'),
+            modelSelect: document.getElementById('modelSelect'),
+            personaInput: document.getElementById('personaInput'),
+            connectionStatus: document.getElementById('connectionStatus'),
+            connectionText: document.getElementById('connectionText')
+        };
+
+        // WebSocket URL - connect to backend
+        function getWebSocketUrl() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const host = window.location.hostname || 'localhost';
+            const port = window.location.port || '8000';
+            return `${protocol}//${host}:${port}/ws/voice`;
+        }
+
+        // Load settings from localStorage
+        function loadSettings() {
+            const saved = localStorage.getItem('voiceAgentSettings');
+            if (saved) {
+                state.settings = JSON.parse(saved);
+                elements.apiKey.value = state.settings.apiKey || '';
+                elements.voiceSelect.value = state.settings.voice || 'alloy';
+                elements.modelSelect.value = state.settings.model || 'gpt-4o';
+                elements.personaInput.value = state.settings.persona || 'Professional Sales Representative';
+            }
+            
+            // Load call history from localStorage
+            const history = localStorage.getItem('voiceAgentHistory');
+            if (history) {
+                state.callHistory = JSON.parse(history);
+            }
+        }
+
+        // Save settings
+        function saveSettings(e) {
+            e.preventDefault();
+            state.settings = {
+                apiKey: elements.apiKey.value,
+                voice: elements.voiceSelect.value,
+                model: elements.modelSelect.value,
+                persona: elements.personaInput.value
+            };
+            localStorage.setItem('voiceAgentSettings', JSON.stringify(state.settings));
+            showNotification('Settings saved!', 'success');
+        }
+
+        // WebSocket connection
+        function connectWebSocket() {
+            return new Promise((resolve, reject) => {
+                try {
+                    const ws = new WebSocket(getWebSocketUrl());
+                    
+                    ws.onopen = () => {
+                        console.log('WebSocket connected');
+                        state.wsReconnectAttempts = 0;
+                        
+                        // Send initial settings
+                        ws.send(JSON.stringify({
+                            api_key: state.settings.apiKey,
+                            voice: state.settings.voice,
+                            model: state.settings.model,
+                            persona: state.settings.persona
+                        }));
+                        
+                        resolve(ws);
+                    };
+                    
+                    ws.onmessage = (event) => {
+                        handleWebSocketMessage(JSON.parse(event.data));
+                    };
+                    
+                    ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                        state.useBackend = false;
+                        reject(error);
+                    };
+                    
+                    ws.onclose = () => {
+                        console.log('WebSocket closed');
+                        if (state.isInCall && state.wsReconnectAttempts < state.maxReconnectAttempts) {
+                            state.wsReconnectAttempts++;
+                            showNotification(`Connection lost. Reconnecting... (${state.wsReconnectAttempts}/${state.maxReconnectAttempts})`, 'warning');
+                            setTimeout(() => {
+                                if (state.isInCall) {
+                                    connectWebSocket().catch(() => {});
+                                }
+                            }, 2000);
+                        }
+                    };
+                    
+                    state.websocket = ws;
+                } catch (error) {
+                    console.error('Failed to create WebSocket:', error);
+                    state.useBackend = false;
+                    reject(error);
+                }
+            });
+        }
+
+        // Handle WebSocket messages
+        function handleWebSocketMessage(data) {
+            switch (data.type) {
+                case 'ai_response':
+                    addTranscript('ai', data.text);
+                    break;
+                    
+                case 'user_message':
+                    // This echoes back what we sent - we already added it locally
+                    break;
+                    
+                case 'call_status':
+                    if (data.status === 'connected') {
+                        elements.callStatus.textContent = 'Connected';
+                    }
+                    break;
+                    
+                case 'call_ended':
+                    // Handle call end from server
+                    if (data.history) {
+                        state.callHistory.unshift(data.history);
+                        saveHistory();
+                        renderHistory();
+                    }
+                    break;
+                    
+                case 'ping':
+                    // Keepalive received
+                    break;
+                    
+                default:
+                    console.log('Unknown message type:', data.type);
+            }
+        }
+
+        // Send message via WebSocket
+        function sendWebSocketMessage(type, data) {
+            if (state.websocket && state.websocket.readyState === WebSocket.OPEN) {
+                state.websocket.send(JSON.stringify({ type, ...data }));
+                return true;
+            }
+            return false;
+        }
+
+        // Toggle call
+        async function toggleCall() {
+            if (state.isInCall) {
+                endCall();
+            } else {
+                await startCall();
+            }
+        }
+
+        // Start call
+        async function startCall() {
+            // Try backend connection first
+            if (state.useBackend && state.settings.apiKey) {
+                try {
+                    await connectWebSocket();
+                } catch (error) {
+                    console.log('Backend connection failed, using demo mode');
+                    state.useBackend = false;
+                }
+            }
+
+            state.isInCall = true;
+            state.callStartTime = Date.now();
+            state.transcripts = [];
+
+            // Update UI
+            elements.callButton.classList.remove('start');
+            elements.callButton.classList.add('end');
+            elements.callButton.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            `;
+            elements.callButton.setAttribute('data-tooltip', 'End Call');
+            elements.callStatus.textContent = 'Connecting...';
+            elements.controlsText.textContent = 'Click to end the call';
+            elements.callTimerLabel.textContent = 'Call duration';
+            elements.transcriptEmpty.style.display = 'none';
+            elements.waveContainer.style.display = 'flex';
+
+            // Update connection status
+            elements.connectionStatus.classList.remove('error');
+            elements.connectionText.textContent = 'Connecting';
+
+            // Start timer
+            state.callTimerInterval = setInterval(updateTimer, 1000);
+
+            // If using backend, wait for AI greeting from WebSocket
+            // Otherwise, use demo mode
+            if (state.useBackend && state.websocket) {
+                // Greeting will come from backend via WebSocket
+                elements.connectionText.textContent = 'In Call';
+            } else {
+                // Demo mode - use simulated responses
+                elements.connectionText.textContent = 'Demo Mode';
+                const greeting = "Hello! I'm your AI sales assistant. How can I help you today?";
+                addTranscript('ai', greeting);
+            }
+
+            showNotification('Call connected', 'success');
+
+            // Initialize speech recognition
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                initSpeechRecognition();
+            }
+        }
+
+        // End call
+        function endCall() {
+            state.isInCall = false;
+
+            // Stop speech recognition
+            if (state.recognition) {
+                state.recognition.stop();
+                state.recognition = null;
+            }
+
+            // Close WebSocket
+            if (state.websocket) {
+                sendWebSocketMessage('end_call', {});
+                state.websocket.close();
+                state.websocket = null;
+            }
+
+            // Stop timer
+            if (state.callTimerInterval) {
+                clearInterval(state.callTimerInterval);
+                state.callTimerInterval = null;
+            }
+
+            // Save to history
+            const duration = Math.floor((Date.now() - state.callStartTime) / 1000);
+            state.callHistory.unshift({
+                id: Date.now(),
+                date: new Date().toLocaleString(),
+                duration: formatDuration(duration),
+                transcripts: [...state.transcripts]
+            });
+            saveHistory();
+
+            // Update UI
+            elements.callButton.classList.remove('end');
+            elements.callButton.classList.add('start');
+            elements.callButton.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+            `;
+            elements.callButton.setAttribute('data-tooltip', 'Start Call');
+            elements.callStatus.textContent = 'Call Ended';
+            elements.controlsText.textContent = 'Click to start a new call';
+            elements.callTimer.textContent = '00:00';
+            elements.callTimerLabel.textContent = 'Last call duration';
+            elements.waveContainer.style.display = 'none';
+
+            // Update history
+            renderHistory();
+
+            // Update connection status
+            elements.connectionStatus.classList.remove('error');
+            elements.connectionText.textContent = 'Ready';
+
+            showNotification('Call ended', 'success');
+        }
+
+        // Save history to localStorage
+        function saveHistory() {
+            localStorage.setItem('voiceAgentHistory', JSON.stringify(state.callHistory.slice(0, 20)));
+        }
+
+        // Update timer
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - state.callStartTime) / 1000);
+            elements.callTimer.textContent = formatDuration(elapsed);
+        }
+
+        // Format duration
+        function formatDuration(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Add transcript message
+        function addTranscript(role, text) {
+            state.transcripts.push({ role, text, timestamp: Date.now() });
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'transcript-message';
+            messageDiv.innerHTML = `
+                <div class="message-label ${role}">${role === 'user' ? 'Customer' : 'AI Agent'}</div>
+                <div class="message-text ${role === 'user' ? 'user-message' : 'ai-message'}">${text}</div>
+            `;
+            
+            elements.transcriptArea.appendChild(messageDiv);
+            elements.transcriptArea.scrollTop = elements.transcriptArea.scrollHeight;
+            
+            // If using backend, send user message
+            if (role === 'user' && state.useBackend && state.websocket) {
+                sendWebSocketMessage('user_message', { text });
+            } else if (role === 'user' && !state.useBackend) {
+                // Demo mode - simulate AI response
+                simulateAIResponse(text);
+            }
+        }
+
+        // Render history
+        function renderHistory() {
+            if (state.callHistory.length === 0) {
+                elements.historyList.innerHTML = `
+                    <div class="empty-history">
+                        <p>No calls yet</p>
+                        <p style="font-size: 0.8rem; margin-top: 0.5rem;">Start your first call above</p>
+                    </div>
+                `;
+                return;
+            }
+
+            elements.historyList.innerHTML = state.callHistory.slice(0, 5).map(call => `
+                <div class="history-item" onclick="loadCallFromHistory(${call.id})">
+                    <div class="history-icon completed">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <div class="history-info">
+                        <div class="history-title">Sales Call</div>
+                        <div class="history-meta">${call.date}</div>
+                    </div>
+                    <div class="history-duration">${call.duration}</div>
+                </div>
+            `).join('');
+        }
+
+        // Load call from history
+        function loadCallFromHistory(id) {
+            const call = state.callHistory.find(c => c.id === id);
+            if (call) {
+                elements.transcriptArea.innerHTML = '';
+                call.transcripts.forEach(t => {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = 'transcript-message';
+                    messageDiv.innerHTML = `
+                        <div class="message-label ${t.role}">${t.role === 'user' ? 'Customer' : 'AI Agent'}</div>
+                        <div class="message-text ${t.role === 'user' ? 'user-message' : 'ai-message'}">${t.text}</div>
+                    `;
+                    elements.transcriptArea.appendChild(messageDiv);
+                });
+                elements.transcriptArea.scrollTop = elements.transcriptArea.scrollHeight;
+            }
+        }
+
+        // Speech Recognition
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showNotification('Speech recognition not supported in this browser', 'warning');
+                return;
+            }
+
+            state.recognition = new SpeechRecognition();
+            state.recognition.continuous = true;
+            state.recognition.interimResults = true;
+
+            state.recognition.onstart = () => {
+                console.log('Speech recognition started');
+            };
+
+            state.recognition.onresult = (event) => {
+                const results = Array.from(event.results);
+                const transcript = results.map(r => r[0].transcript).join('');
+                
+                // If final result, add to transcript
+                if (event.results[event.results.length - 1].isFinal) {
+                    const text = transcript.trim();
+                    if (text) {
+                        addTranscript('user', text);
+                    }
+                }
+            };
+
+            state.recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                if (event.error === 'not-allowed') {
+                    showNotification('Microphone access denied. Please enable microphone permissions.', 'error');
+                } else if (event.error === 'no-speech') {
+                    // Restart recognition
+                    if (state.isInCall && state.recognition) {
+                        state.recognition.start();
+                    }
+                }
+            };
+
+            state.recognition.onend = () => {
+                // Restart if still in call
+                if (state.isInCall && state.recognition) {
+                    try {
+                        state.recognition.start();
+                    } catch (e) {
+                        console.log('Could not restart recognition');
+                    }
+                }
+            };
+
+            try {
+                state.recognition.start();
+            } catch (e) {
+                console.log('Recognition already started or failed');
+            }
+        }
+
+        // Simulate AI response (demo mode when no backend)
+        function simulateAIResponse(userText) {
+            const responses = [
+                "That's a great question! Let me explain how our product can help you.",
+                "I understand your concern. Our solution addresses that specifically.",
+                "Based on your needs, I think our premium package would be the best fit.",
+                "We offer flexible pricing options that can be customized to your budget.",
+                "Would you like me to schedule a demo for you to see the product in action?",
+                "I can connect you with our technical team if you'd like more details.",
+                "That's exactly the kind of challenge we help businesses overcome."
+            ];
+
+            const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+            
+            setTimeout(() => {
+                if (state.isInCall) {
+                    addTranscript('ai', randomResponse);
+                }
+            }, 1500);
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 2rem;
+                right: 2rem;
+                padding: 1rem 1.5rem;
+                background: var(--bg-secondary);
+                border: 1px solid ${type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--error)' : 'var(--border)'};
+                border-radius: 10px;
+                color: var(--text-primary);
+                font-size: 0.9rem;
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // Add animation styles
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Event Listeners
+        elements.callButton.addEventListener('click', toggleCall);
+        elements.settingsForm.addEventListener('submit', saveSettings);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                toggleCall();
+            }
+        });
+
+        // Initialize
+        loadSettings();
+        renderHistory();
+
+        // Check backend availability
+        setTimeout(async () => {
+            if (state.settings.apiKey) {
+                try {
+                    const response = await fetch('/health');
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.openai_configured) {
+                            state.useBackend = true;
+                            elements.connectionText.textContent = 'Ready';
+                        } else {
+                            elements.connectionStatus.classList.add('warning');
+                            elements.connectionText.textContent = 'No API Key';
+                        }
+                    } else {
+                        throw new Error('Backend not available');
+                    }
+                } catch (e) {
+                    console.log('Backend not available, will use demo mode');
+                    state.useBackend = false;
+                    elements.connectionStatus.classList.add('warning');
+                    elements.connectionText.textContent = 'Demo Mode';
+                }
+            } else {
+                elements.connectionStatus.classList.add('error');
+                elements.connectionText.textContent = 'No API Key';
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
