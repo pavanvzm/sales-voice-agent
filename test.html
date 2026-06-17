@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Voice Agent - API Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0a0f;
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .panel {
+            background: #12121a;
+            border: 1px solid #2a2a3a;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel h2 {
+            font-size: 1rem;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #64748b;
+        }
+
+        .status.connected { background: #22c55e; }
+        .status.error { background: #ef4444; }
+        .status.connecting { background: #f59e0b; animation: pulse 1s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .config-form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        input, select {
+            padding: 0.75rem;
+            background: #1a1a24;
+            border: 1px solid #2a2a3a;
+            border-radius: 8px;
+            color: #f1f5f9;
+            font-size: 0.9rem;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background: #6366f1;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #818cf8;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-success { background: #22c55e; }
+        .btn-success:hover { background: #16a34a; }
+        .btn-danger { background: #ef4444; }
+        .btn-danger:hover { background: #dc2626; }
+
+        .chat-area {
+            height: 300px;
+            overflow-y: auto;
+            background: #1a1a24;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #6366f1;
+            margin-left: auto;
+        }
+
+        .message.ai {
+            background: #1a1a24;
+            border: 1px solid #2a2a3a;
+        }
+
+        .message-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-bottom: 0.25rem;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .input-row input {
+            flex: 1;
+        }
+
+        .result-box {
+            background: #1a1a24;
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .log {
+            font-size: 0.8rem;
+            color: #64748b;
+            padding: 0.5rem;
+            background: #1a1a24;
+            border-radius: 4px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #2a2a3a;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #6366f1;
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Sales Voice Agent - API Test</h1>
+
+        <!-- Health Check Panel -->
+        <div class="panel">
+            <h2><span class="status" id="healthStatus"></span> Health Check</h2>
+            <button onclick="checkHealth()">Check Health</button>
+            <div class="result-box" id="healthResult" style="margin-top: 1rem;">Click "Check Health" to test the API...</div>
+        </div>
+
+        <!-- Configuration Panel -->
+        <div class="panel">
+            <h2>⚙️ Configuration</h2>
+            <div class="config-form">
+                <div class="form-group">
+                    <label>API URL</label>
+                    <input type="text" id="apiUrl" value="http://localhost:8000" placeholder="http://localhost:8000">
+                </div>
+                <div class="form-group">
+                    <label>OpenAI API Key</label>
+                    <input type="password" id="apiKey" placeholder="sk-...">
+                </div>
+                <div class="form-group">
+                    <label>AI Model</label>
+                    <select id="model">
+                        <option value="gpt-4o">GPT-4o (Fastest)</option>
+                        <option value="gpt-4o-mini">GPT-4o Mini (Budget)</option>
+                        <option value="gpt-4-turbo">GPT-4 Turbo (Powerful)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Persona</label>
+                    <input type="text" id="persona" value="Helpful AI Assistant">
+                </div>
+            </div>
+        </div>
+
+        <!-- WebSocket Test Panel -->
+        <div class="panel">
+            <h2><span class="status" id="wsStatus"></span> WebSocket Connection</h2>
+            <div class="actions">
+                <button id="connectBtn" class="btn-success" onclick="connectWebSocket()">Connect</button>
+                <button id="disconnectBtn" class="btn-danger" onclick="disconnectWebSocket()" disabled>Disconnect</button>
+            </div>
+            <div class="log" id="wsLog" style="margin-top: 1rem;">
+                <div class="log-entry"><span class="log-time">[--:--:--]</span> WebSocket not connected</div>
+            </div>
+        </div>
+
+        <!-- Chat Test Panel -->
+        <div class="panel">
+            <h2>💬 Chat Test</h2>
+            <div class="chat-area" id="chatArea">
+                <div class="message ai">
+                    <div class="message-label">AI</div>
+                    Hello! Send a message to test the AI response.
+                </div>
+            </div>
+            <div class="input-row">
+                <input type="text" id="messageInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter')sendMessage()">
+                <button onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+
+        <!-- API Validation Panel -->
+        <div class="panel">
+            <h2>🔑 API Key Validation</h2>
+            <button onclick="validateApiKey()">Validate API Key</button>
+            <div class="result-box" id="validationResult" style="margin-top: 1rem;">Enter an API key above and click "Validate"...</div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let messageCount = 0;
+
+        // Get configuration
+        function getConfig() {
+            return {
+                api_key: document.getElementById('apiKey').value,
+                model: document.getElementById('model').value,
+                persona: document.getElementById('persona').value,
+                voice: 'alloy'
+            };
+        }
+
+        function getApiUrl() {
+            return document.getElementById('apiUrl').value.replace(/\/$/, '');
+        }
+
+        // Health check
+        async function checkHealth() {
+            const statusEl = document.getElementById('healthStatus');
+            const resultEl = document.getElementById('healthResult');
+            
+            statusEl.className = 'status connecting';
+            resultEl.textContent = 'Checking...';
+
+            try {
+                const response = await fetch(`${getApiUrl()}/health`);
+                const data = await response.json();
+                
+                statusEl.className = 'status connected';
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                statusEl.className = 'status error';
+                resultEl.textContent = `Error: ${error.message}\n\nMake sure the backend server is running:\nuvicorn main:app --host 0.0.0.0 --port 8000`;
+            }
+        }
+
+        // API Key validation
+        async function validateApiKey() {
+            const resultEl = document.getElementById('validationResult');
+            const apiKey = document.getElementById('apiKey').value;
+            
+            if (!apiKey) {
+                resultEl.textContent = 'Please enter an API key';
+                return;
+            }
+
+            resultEl.textContent = 'Validating...';
+
+            try {
+                const response = await fetch(`${getApiUrl()}/settings/validate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(getConfig())
+                });
+                
+                const data = await response.json();
+                resultEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultEl.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        // WebSocket connection
+        function connectWebSocket() {
+            const statusEl = document.getElementById('wsStatus');
+            const logEl = document.getElementById('wsLog');
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+
+            statusEl.className = 'status connecting';
+            connectBtn.disabled = true;
+            
+            log(`Connecting to ${getApiUrl()}/ws/voice...`);
+
+            const protocol = getApiUrl().startsWith('https') ? 'wss:' : 'ws:';
+            const host = getApiUrl().replace(/https?:\/\//, '');
+            const wsUrl = `${protocol}//${host}/ws/voice`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                statusEl.className = 'status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                log('Connected! Sending configuration...');
+
+                // Send configuration
+                ws.send(JSON.stringify(getConfig()));
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                log(`Received: ${data.type}`);
+                
+                if (data.type === 'ai_response') {
+                    addMessage('ai', data.text);
+                } else if (data.type === 'call_status') {
+                    log(`Call status: ${data.status}`);
+                } else if (data.type === 'ping') {
+                    log('Received ping, connection alive');
+                }
+            };
+
+            ws.onerror = (error) => {
+                statusEl.className = 'status error';
+                log(`Error: ${error.message || 'Connection failed'}`);
+                connectBtn.disabled = false;
+            };
+
+            ws.onclose = () => {
+                statusEl.className = 'status';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                log('Disconnected');
+            };
+        }
+
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.send(JSON.stringify({ type: 'end_call' }));
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                addMessage('ai', 'Please connect to WebSocket first');
+                return;
+            }
+
+            addMessage('user', text);
+            input.value = '';
+
+            ws.send(JSON.stringify({
+                type: 'user_message',
+                text: text
+            }));
+        }
+
+        function addMessage(role, text) {
+            const chatArea = document.getElementById('chatArea');
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerHTML = `
+                <div class="message-label">${role === 'user' ? 'You' : 'AI'}</div>
+                ${text}
+            `;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function log(message) {
+            const logEl = document.getElementById('wsLog');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">[${time}]</span> ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        // Initial health check
+        setTimeout(checkHealth, 500);
+    </script>
+</body>
+</html>
